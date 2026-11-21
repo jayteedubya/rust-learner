@@ -1,0 +1,82 @@
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::time::{SystemTime, UNIX_EPOCH};
+
+use rust_learner::lessons::discover;
+
+struct ScratchDirectory(PathBuf);
+
+impl ScratchDirectory {
+    fn new() -> Self {
+        let timestamp = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let path = std::env::temp_dir().join(format!(
+            "rust-learner-test-{}-{timestamp}",
+            std::process::id()
+        ));
+        fs::create_dir(&path).unwrap();
+        Self(path)
+    }
+}
+
+impl Drop for ScratchDirectory {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.0);
+    }
+}
+
+fn fixture_units() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/units")
+}
+
+#[test]
+fn discovers_lessons_in_directory_order() {
+    let lessons = discover(&fixture_units()).unwrap();
+    let names: Vec<_> = lessons.iter().map(|lesson| lesson.name.as_str()).collect();
+
+    assert_eq!(names, ["01-hello", "02-numbers"]);
+    assert_eq!(lessons[0].unit, "first-unit");
+    assert!(
+        fs::read_to_string(&lessons[0].markdown)
+            .unwrap()
+            .starts_with("# Hello")
+    );
+}
+
+#[test]
+fn reports_the_lesson_path_when_a_required_file_is_missing() {
+    let units = ScratchDirectory::new();
+    let incomplete = units.0.join("unit/incomplete");
+    fs::create_dir_all(&incomplete).unwrap();
+
+    let error = discover(&units.0).unwrap_err();
+
+    assert!(error.to_string().contains("unit/incomplete"));
+    assert!(error.to_string().contains("exactly one .md file"));
+}
+
+#[test]
+fn reopening_preserves_edits_and_reset_only_restores_the_active_source() {
+    let workspace = ScratchDirectory::new();
+    let lessons = discover(&fixture_units()).unwrap();
+    let first = lessons[0].open_workspace(&workspace.0).unwrap();
+    let second = lessons[1].open_workspace(&workspace.0).unwrap();
+    let starter_path = fixture_units().join("first-unit/01-hello/main.rs");
+    let starter = fs::read_to_string(&starter_path).unwrap();
+
+    assert_eq!(fs::read_to_string(&first).unwrap(), starter);
+    fs::write(&first, "// learner edit").unwrap();
+    fs::write(&second, "// another edit").unwrap();
+
+    let reopened = discover(&fixture_units()).unwrap();
+    let reopened_source = reopened[0].open_workspace(&workspace.0).unwrap();
+    assert_eq!(reopened_source, first);
+    assert_eq!(fs::read_to_string(&first).unwrap(), "// learner edit");
+
+    reopened[0].reset_workspace(&workspace.0).unwrap();
+    assert_eq!(fs::read_to_string(&first).unwrap(), starter);
+    assert_eq!(fs::read_to_string(&second).unwrap(), "// another edit");
+    assert_eq!(fs::read_to_string(&starter_path).unwrap(), starter);
+}
