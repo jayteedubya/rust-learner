@@ -1,8 +1,9 @@
 use std::path::PathBuf;
+use std::time::Duration;
 use std::{env, fs, io};
 
 use ratatui::crossterm::event::{self, Event, KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
-use ratatui::layout::{Constraint, Layout};
+use ratatui::layout::{Constraint, Layout, Rect};
 use ratatui::style::{Modifier, Style};
 use ratatui::widgets::{Block, List, ListState, Paragraph, Wrap};
 use ratatui::{DefaultTerminal, Frame};
@@ -10,11 +11,17 @@ use ratatui::{DefaultTerminal, Frame};
 use rust_learner::lessons::Lesson;
 
 use crate::editor::Editor;
+use crate::shell::Shell;
 
 enum View {
     Menu,
     Preview(String),
-    Lesson { markdown: String, editor: Editor },
+    Lesson {
+        markdown: String,
+        editor: Editor,
+        shell: Box<Shell>,
+        shell_focused: bool,
+    },
 }
 
 enum Confirmation {
@@ -59,27 +66,78 @@ fn workspace_root() -> io::Result<PathBuf> {
 
 impl App<'_> {
     fn run(&mut self, terminal: &mut DefaultTerminal) -> io::Result<()> {
+        let mut redraw = true;
         loop {
-            terminal.draw(|frame| self.draw(frame))?;
-            if let Event::Key(key) = event::read()?
-                && key.kind != KeyEventKind::Release
-            {
-                self.error = None;
-                match self.handle_key(key) {
-                    Ok(true) => return Ok(()),
-                    Ok(false) => {}
-                    Err(error) => self.error = Some(error.to_string()),
+            let size = terminal.size()?;
+            let (_, shell_area) = lesson_areas(Rect::new(0, 0, size.width, size.height));
+            let shell_inner = Block::bordered().inner(shell_area);
+            if let View::Lesson { shell, .. } = &mut self.view {
+                match shell.resize(shell_inner).and_then(|resized| {
+                    shell.tick().map(|output_changed| resized || output_changed)
+                }) {
+                    Ok(changed) => redraw |= changed,
+                    Err(error) => {
+                        let message = format!("Bash: {error}");
+                        redraw |= self.error.as_ref() != Some(&message);
+                        self.error = Some(message);
+                    }
+                }
+            }
+
+            if redraw {
+                terminal.draw(|frame| self.draw(frame))?;
+                redraw = false;
+            }
+            let event_ready = if matches!(self.view, View::Lesson { .. }) {
+                event::poll(Duration::from_millis(33))?
+            } else {
+                true
+            };
+            if event_ready {
+                match event::read()? {
+                    Event::Resize(..) => redraw = true,
+                    Event::Key(key) if key.kind != KeyEventKind::Release => {
+                        redraw = true;
+                        self.error = None;
+                        match self.handle_key(key, shell_inner) {
+                            Ok(true) => return Ok(()),
+                            Ok(false) => {}
+                            Err(error) => self.error = Some(error.to_string()),
+                        }
+                    }
+                    _ => {}
                 }
             }
         }
     }
 
-    fn handle_key(&mut self, key: KeyEvent) -> io::Result<bool> {
+    fn handle_key(&mut self, key: KeyEvent, shell_area: Rect) -> io::Result<bool> {
         if self.confirmation.is_some() {
             return self.confirm(key.code);
         }
 
-        if let View::Lesson { editor, .. } = &mut self.view {
+        if let View::Lesson {
+            editor,
+            shell,
+            shell_focused,
+            ..
+        } = &mut self.view
+        {
+            if key.code == KeyCode::F(3) {
+                if !shell.is_open() {
+                    **shell = start_shell(editor, shell_area)?;
+                    *shell_focused = true;
+                } else {
+                    *shell_focused = !*shell_focused;
+                }
+                return Ok(false);
+            }
+            if *shell_focused && shell.is_open() {
+                shell.send_key(key);
+                return Ok(false);
+            }
+            *shell_focused = false;
+
             match key.code {
                 KeyCode::Char('q') if key.modifiers.contains(KeyModifiers::CONTROL) => {
                     if editor.is_dirty() {
@@ -126,9 +184,14 @@ impl App<'_> {
             (_, KeyCode::Enter) => {
                 if let Some(index) = self.selection.selected() {
                     let lesson = &self.lessons[index];
+                    let markdown = fs::read_to_string(&lesson.markdown)?;
+                    let editor = Editor::open(lesson.open_workspace(&self.workspace_root)?)?;
+                    let shell = Box::new(start_shell(&editor, shell_area)?);
                     self.view = View::Lesson {
-                        markdown: fs::read_to_string(&lesson.markdown)?,
-                        editor: Editor::open(lesson.open_workspace(&self.workspace_root)?)?,
+                        markdown,
+                        editor,
+                        shell,
+                        shell_focused: false,
                     };
                 }
             }
@@ -161,10 +224,9 @@ impl App<'_> {
     }
 
     fn draw(&mut self, frame: &mut Frame<'_>) {
-        use Constraint::{Length, Min, Percentage};
+        use Constraint::Percentage;
 
-        let footer_height = if frame.area().width < 75 { 2 } else { 1 };
-        let [body, footer] = Layout::vertical([Min(0), Length(footer_height)]).areas(frame.area());
+        let [body, footer] = view_areas(frame.area());
         let lesson_name = self
             .selection
             .selected()
@@ -206,8 +268,13 @@ impl App<'_> {
                 frame.render_widget(preview, body);
                 "Preview | Enter Open · Esc Menu · Q Quit"
             }
-            View::Lesson { markdown, editor } => {
-                let [upper, terminal] = Layout::vertical([Min(0), Percentage(30)]).areas(body);
+            View::Lesson {
+                markdown,
+                editor,
+                shell,
+                shell_focused,
+            } => {
+                let (upper, terminal) = lesson_areas(frame.area());
                 let [lesson, code] = Layout::horizontal([
                     Percentage(self.text_width),
                     Percentage(100 - self.text_width),
@@ -219,9 +286,14 @@ impl App<'_> {
                         .wrap(Wrap { trim: false }),
                     lesson,
                 );
-                editor.draw(frame, code, self.confirmation.is_none());
-                frame.render_widget(Block::bordered().title("Terminal"), terminal);
-                "Lesson | F2 Save · F4 Reset · F5/F6 Resize · Esc Menu · Ctrl-Q Quit"
+                let bash_active = *shell_focused && shell.is_open();
+                editor.draw(frame, code, !bash_active && self.confirmation.is_none());
+                shell.draw(frame, terminal, bash_active);
+                if bash_active {
+                    "Bash | F3 Editor"
+                } else {
+                    "Lesson | F2 Save · F3 Bash · F4 Reset · F5/F6 Resize · Esc Menu · Ctrl-Q Quit"
+                }
             }
         };
 
@@ -239,4 +311,24 @@ impl App<'_> {
             footer,
         );
     }
+}
+
+fn start_shell(editor: &Editor, area: Rect) -> io::Result<Shell> {
+    let directory = editor
+        .path()
+        .parent()
+        .ok_or_else(|| io::Error::other("Lesson source has no working directory"))?;
+    Shell::start(directory, area)
+}
+
+fn view_areas(area: Rect) -> [Rect; 2] {
+    let footer_height = if area.width < 78 { 2 } else { 1 };
+    Layout::vertical([Constraint::Min(0), Constraint::Length(footer_height)]).areas(area)
+}
+
+fn lesson_areas(area: Rect) -> (Rect, Rect) {
+    let [body, _] = view_areas(area);
+    let [editor, shell] =
+        Layout::vertical([Constraint::Min(0), Constraint::Percentage(30)]).areas(body);
+    (editor, shell)
 }

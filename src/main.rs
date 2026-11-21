@@ -5,6 +5,8 @@ use std::path::PathBuf;
 use rust_learner::lessons;
 
 mod editor;
+mod shell;
+mod shell_screen;
 mod tui;
 
 fn main() -> io::Result<()> {

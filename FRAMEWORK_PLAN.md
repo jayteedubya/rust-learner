@@ -7,9 +7,9 @@ See [requirements.md](requirements.md) for the product requirements. The framewo
 | Item | Status |
 | --- | --- |
 | Branch | `framework-build` |
-| Last verified | Working tree on top of `532ef2a`. Locked build, formatting, Clippy, and three integration tests passed. PTY checks at 100 and 42 columns covered navigation, resize keys, editing, save, restart, reset, and terminal restoration. |
-| In progress | Milestones 1–3 verified. The terminal pane is ready for the Bash integration. |
-| Next action | Start milestone 4. Spawn Bash in the active editor file’s parent directory and route terminal input based on focus. |
+| Last verified | Working tree on top of `32faaba`. Locked build, formatting, Clippy, and five tests passed. A macOS PTY session verified saved-source compilation, compiler errors, stdin, Ctrl-C, resize, and Bash cleanup. |
+| In progress | Milestones 1–4 verified. |
+| Next action | Start milestone 5. Define the green RGB palette and apply it to the menu, preview, lesson, and footer before adding the ASCII title. |
 | Blockers | None known |
 
 At the end of each work session, check off verified tasks and update this table with the last verified commit or working-tree state, checks run, the next concrete action, and any blocker. Leave unfinished tasks unchecked.
@@ -37,9 +37,9 @@ At the end of each work session, check off verified tasks and update this table 
 
 ## 4. Embed Interactive Bash
 
-- [ ] Start Bash with a pseudoterminal (PTY) in the lesson workspace with the learner’s normal local permissions. Display its output in the lower pane and forward input while that pane has focus.
-- [ ] Provide a documented way to switch focus back to the TUI. Propagate terminal size changes and clean up the Bash session when leaving the lesson or quitting.
-- [ ] From Bash, confirm the working directory, compile and run the saved source with `rustc`, and verify compiler errors, interactive stdin, and Ctrl-C.
+- [x] Start Bash with a pseudoterminal (PTY) in the lesson workspace with the learner’s normal local permissions. Display its output in the lower pane and forward input while that pane has focus.
+- [x] Use F3 to switch focus between the editor and Bash or restart an exited shell. Propagate terminal size changes and clean up the Bash session when leaving the lesson or quitting.
+- [x] From Bash, confirm the working directory, compile and run the saved source with `rustc`, and verify compiler errors, interactive stdin, and Ctrl-C.
 
 ## 5. Style the TUI
 
