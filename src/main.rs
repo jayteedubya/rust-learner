@@ -4,6 +4,7 @@ use std::path::PathBuf;
 
 use rust_learner::lessons;
 
+mod editor;
 mod tui;
 
 fn main() -> io::Result<()> {

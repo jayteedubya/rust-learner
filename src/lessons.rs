@@ -11,10 +11,6 @@ pub struct Lesson {
 }
 
 impl Lesson {
-    pub fn starter_path(&self) -> &Path {
-        &self.starter
-    }
-
     pub fn open_workspace(&self, root: &Path) -> io::Result<PathBuf> {
         let directory = root.join(&self.unit).join(&self.name);
         fs::create_dir_all(&directory)?;

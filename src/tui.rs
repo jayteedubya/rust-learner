@@ -1,6 +1,7 @@
-use std::{fs, io};
+use std::path::PathBuf;
+use std::{env, fs, io};
 
-use ratatui::crossterm::event::{self, Event, KeyCode, KeyEventKind};
+use ratatui::crossterm::event::{self, Event, KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
 use ratatui::layout::{Constraint, Layout};
 use ratatui::style::{Modifier, Style};
 use ratatui::widgets::{Block, List, ListState, Paragraph, Wrap};
@@ -8,10 +9,18 @@ use ratatui::{DefaultTerminal, Frame};
 
 use rust_learner::lessons::Lesson;
 
+use crate::editor::Editor;
+
 enum View {
     Menu,
     Preview(String),
-    Lesson { markdown: String, source: String },
+    Lesson { markdown: String, editor: Editor },
+}
+
+enum Confirmation {
+    Leave,
+    Quit,
+    Reset,
 }
 
 struct App<'a> {
@@ -19,6 +28,9 @@ struct App<'a> {
     selection: ListState,
     view: View,
     text_width: u16,
+    workspace_root: PathBuf,
+    confirmation: Option<Confirmation>,
+    error: Option<String>,
 }
 
 pub fn run(lessons: &[Lesson]) -> io::Result<()> {
@@ -27,9 +39,22 @@ pub fn run(lessons: &[Lesson]) -> io::Result<()> {
         selection: ListState::default().with_selected((!lessons.is_empty()).then_some(0)),
         view: View::Menu,
         text_width: 33,
+        workspace_root: workspace_root()?,
+        confirmation: None,
+        error: None,
     };
 
     ratatui::run(|terminal| app.run(terminal))
+}
+
+fn workspace_root() -> io::Result<PathBuf> {
+    if let Some(root) = env::var_os("RUST_LEARNER_WORKSPACES").filter(|root| !root.is_empty()) {
+        return Ok(PathBuf::from(root));
+    }
+
+    env::home_dir()
+        .map(|home| home.join(".rust-learner/workspaces"))
+        .ok_or_else(|| io::Error::other("Home directory unavailable. Set RUST_LEARNER_WORKSPACES."))
 }
 
 impl App<'_> {
@@ -38,17 +63,50 @@ impl App<'_> {
             terminal.draw(|frame| self.draw(frame))?;
             if let Event::Key(key) = event::read()?
                 && key.kind != KeyEventKind::Release
-                && self.handle_key(key.code)?
             {
-                return Ok(());
+                self.error = None;
+                match self.handle_key(key) {
+                    Ok(true) => return Ok(()),
+                    Ok(false) => {}
+                    Err(error) => self.error = Some(error.to_string()),
+                }
             }
         }
     }
 
-    fn handle_key(&mut self, key: KeyCode) -> io::Result<bool> {
-        match (&self.view, key) {
-            (_, KeyCode::Char('q')) => return Ok(true),
-            (View::Menu, KeyCode::Esc) => return Ok(true),
+    fn handle_key(&mut self, key: KeyEvent) -> io::Result<bool> {
+        if self.confirmation.is_some() {
+            return self.confirm(key.code);
+        }
+
+        if let View::Lesson { editor, .. } = &mut self.view {
+            match key.code {
+                KeyCode::Char('q') if key.modifiers.contains(KeyModifiers::CONTROL) => {
+                    if editor.is_dirty() {
+                        self.confirmation = Some(Confirmation::Quit);
+                    } else {
+                        return Ok(true);
+                    }
+                }
+                KeyCode::Esc if editor.is_dirty() => self.confirmation = Some(Confirmation::Leave),
+                KeyCode::Esc => self.view = View::Menu,
+                KeyCode::F(2) => editor.save()?,
+                KeyCode::F(4) => self.confirmation = Some(Confirmation::Reset),
+                KeyCode::F(5) => self.text_width = self.text_width.saturating_sub(5).max(20),
+                KeyCode::F(6) => self.text_width = (self.text_width + 5).min(80),
+                _ if !key
+                    .modifiers
+                    .intersects(KeyModifiers::CONTROL | KeyModifiers::ALT) =>
+                {
+                    editor.edit(key.code);
+                }
+                _ => {}
+            }
+            return Ok(false);
+        }
+
+        match (&self.view, key.code) {
+            (_, KeyCode::Char('q')) | (View::Menu, KeyCode::Esc) => return Ok(true),
             (View::Menu, KeyCode::Up) => {
                 if let Some(index) = self.selection.selected() {
                     self.selection.select(Some(index.saturating_sub(1)));
@@ -65,20 +123,38 @@ impl App<'_> {
                     self.view = View::Preview(fs::read_to_string(&self.lessons[index].markdown)?);
                 }
             }
-            (View::Menu | View::Preview(_), KeyCode::Enter) => {
+            (_, KeyCode::Enter) => {
                 if let Some(index) = self.selection.selected() {
                     let lesson = &self.lessons[index];
                     self.view = View::Lesson {
                         markdown: fs::read_to_string(&lesson.markdown)?,
-                        source: fs::read_to_string(lesson.starter_path())?,
+                        editor: Editor::open(lesson.open_workspace(&self.workspace_root)?)?,
                     };
                 }
             }
             (_, KeyCode::Esc) => self.view = View::Menu,
-            (View::Lesson { .. }, KeyCode::Left) => self.text_width = (self.text_width - 5).max(20),
-            (View::Lesson { .. }, KeyCode::Right) => {
-                self.text_width = (self.text_width + 5).min(80)
-            }
+            _ => {}
+        }
+        Ok(false)
+    }
+
+    fn confirm(&mut self, key: KeyCode) -> io::Result<bool> {
+        match key {
+            KeyCode::Char('n') | KeyCode::Esc => self.confirmation = None,
+            KeyCode::Char('y') => match self.confirmation.take() {
+                Some(Confirmation::Leave) => self.view = View::Menu,
+                Some(Confirmation::Quit) => return Ok(true),
+                Some(Confirmation::Reset) => {
+                    if let (Some(index), View::Lesson { editor, .. }) =
+                        (self.selection.selected(), &mut self.view)
+                    {
+                        let lesson = &self.lessons[index];
+                        lesson.reset_workspace(&self.workspace_root)?;
+                        *editor = Editor::open(lesson.open_workspace(&self.workspace_root)?)?;
+                    }
+                }
+                None => {}
+            },
             _ => {}
         }
         Ok(false)
@@ -87,7 +163,8 @@ impl App<'_> {
     fn draw(&mut self, frame: &mut Frame<'_>) {
         use Constraint::{Length, Min, Percentage};
 
-        let [body, footer] = Layout::vertical([Min(0), Length(1)]).areas(frame.area());
+        let footer_height = if frame.area().width < 75 { 2 } else { 1 };
+        let [body, footer] = Layout::vertical([Min(0), Length(footer_height)]).areas(frame.area());
         let lesson_name = self
             .selection
             .selected()
@@ -97,7 +174,7 @@ impl App<'_> {
             })
             .unwrap_or_default();
 
-        let legend = match &self.view {
+        let legend = match &mut self.view {
             View::Menu => {
                 let block = Block::bordered().title("Rust Learner");
                 if self.lessons.is_empty() {
@@ -129,7 +206,7 @@ impl App<'_> {
                 frame.render_widget(preview, body);
                 "Preview | Enter Open · Esc Menu · Q Quit"
             }
-            View::Lesson { markdown, source } => {
+            View::Lesson { markdown, editor } => {
                 let [upper, terminal] = Layout::vertical([Min(0), Percentage(30)]).areas(body);
                 let [lesson, code] = Layout::horizontal([
                     Percentage(self.text_width),
@@ -142,15 +219,24 @@ impl App<'_> {
                         .wrap(Wrap { trim: false }),
                     lesson,
                 );
-                frame.render_widget(
-                    Paragraph::new(source.as_str()).block(Block::bordered().title("Starter code")),
-                    code,
-                );
+                editor.draw(frame, code, self.confirmation.is_none());
                 frame.render_widget(Block::bordered().title("Terminal"), terminal);
-                "Lesson | ←→ Resize · Esc Menu · Q Quit"
+                "Lesson | F2 Save · F4 Reset · F5/F6 Resize · Esc Menu · Ctrl-Q Quit"
             }
         };
 
-        frame.render_widget(Paragraph::new(legend), footer);
+        let notice = match self.confirmation {
+            Some(Confirmation::Leave | Confirmation::Quit) => {
+                Some("Discard unsaved edits? Y Yes · N Cancel")
+            }
+            Some(Confirmation::Reset) => {
+                Some("Restore starter and discard all edits? Y Yes · N Cancel")
+            }
+            None => self.error.as_deref(),
+        };
+        frame.render_widget(
+            Paragraph::new(notice.unwrap_or(legend)).wrap(Wrap { trim: true }),
+            footer,
+        );
     }
 }
