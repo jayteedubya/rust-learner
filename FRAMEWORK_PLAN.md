@@ -41,7 +41,13 @@ At the end of each work session, check off verified tasks and update this table 
 - [ ] Provide a documented way to switch focus back to the TUI. Propagate terminal size changes and clean up the Bash session when leaving the lesson or quitting.
 - [ ] From Bash, confirm the working directory, compile and run the saved source with `rustc`, and verify compiler errors, interactive stdin, and Ctrl-C.
 
-## 5. Install and Verify
+## 5. Style the TUI
+
+- [ ] Define a shared RGB palette for backgrounds, text, borders, focus, and selection. Apply it consistently to the menu, preview, lesson panes, and hotkey footer.
+- [ ] Add a compact ASCII title or illustration to the main menu and hide it on narrow or short terminals.
+- [ ] Check the theme in a truecolor terminal at normal and narrow sizes. Verify text contrast and confirm that focus, selection, and important states remain recognizable through markers or labels.
+
+## 6. Install and Verify
 
 - [ ] Add a way to install a unit from a local directory. Validate its lesson layout and report name conflicts without replacing existing files.
 - [ ] Add the install script and package the app as a Cargo crate. Verify package contents and a local `cargo install --path .`.

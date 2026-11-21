@@ -13,6 +13,12 @@ This application is intended to be an easily extensible learning platform to hel
   - Both content boxes must be horizontally resizable
 7. The lesson view must have an interactive Bash terminal below the two main panes. Start Bash in the active lesson's working directory and let it run with the learner's normal local permissions. The learner can use it to compile and run their code.
 
+## TUI Styling
+
+- Use a green-dominant RGB palette across the menu, preview, and lesson views. Use bright green for selection and focus, muted green for borders, and high-contrast text on a dark background.
+- Add a playful ASCII title or small illustration to the main menu. Keep decorative elements compact and omit them when space is needed for lessons or hotkeys.
+- Indicate focus, selection, and important states with visible markers or text as well as color.
+
 ## Learner Workspace
 
 1. Create a local working copy of the starter Rust file for each lesson. Keep it across application restarts so learners can resume their work.
