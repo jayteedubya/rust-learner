@@ -7,9 +7,9 @@ See [requirements.md](requirements.md) for the product requirements. The framewo
 | Item | Status |
 | --- | --- |
 | Branch | `framework-build` |
-| Last verified | Formatting, Clippy, and seven tests passed. All four lessons in the first curriculum unit were installed, previewed, edited, saved, compiled, and run from fresh workspaces in a macOS PTY. The mutability starter produced E0384 before the fix. |
-| In progress | Framework milestones 1–6 and Rust Basics are complete. Control Flow outcomes and verification cases are drafted in `requirements.md`. |
-| Next action | Author the four Control Flow lessons as an installable unit under `curriculum/02-control-flow` and verify them from fresh workspaces. |
+| Last verified | Formatting, Clippy, and seven tests passed. All four Control Flow lessons were installed, edited, saved, and compiled in Bash from fresh workspaces in a macOS PTY. The resulting binaries produced the expected output. |
+| In progress | Framework milestones 1–6, Rust Basics, and Control Flow are complete. |
+| Next action | Draft the learning outcomes and verification cases for an Ownership and Borrowing unit. |
 | Blockers | None known |
 
 At the end of each work session, check off verified tasks and update this table with the last verified commit or working-tree state, checks run, the next concrete action, and any blocker. Leave unfinished tasks unchecked.
@@ -63,3 +63,5 @@ Learner workspaces default to `~/.rust-learner/workspaces`. Set `RUST_LEARNER_WO
 Install the binary with `./install.sh` or `cargo install --locked --path .`. Run `rust-learner install-unit PATH_TO_UNIT` to add a local unit, then launch `rust-learner`. Unit discovery and installation use `RUST_LEARNER_UNITS` when set, otherwise `./units` if it exists or `~/.rust-learner/units`.
 
 Install the first curriculum unit with `rust-learner install-unit curriculum/01-rust-basics` from the repository root.
+
+Install the second unit with `rust-learner install-unit curriculum/02-control-flow`.
