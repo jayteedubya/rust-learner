@@ -7,9 +7,9 @@ See [requirements.md](requirements.md) for the product requirements. The framewo
 | Item | Status |
 | --- | --- |
 | Branch | `framework-build` |
-| Last verified | Working tree on top of `32faaba`. Locked build, formatting, Clippy, and five tests passed. A macOS PTY session verified saved-source compilation, compiler errors, stdin, Ctrl-C, resize, and Bash cleanup. |
-| In progress | Milestones 1–4 verified. |
-| Next action | Start milestone 5. Define the green RGB palette and apply it to the menu, preview, lesson, and footer before adding the ASCII title. |
+| Last verified | Formatting, Clippy, and seven tests passed. Cargo packaged and verified the crate. The install script built a release binary in a temporary prefix. A macOS PTY check exercised local unit installation, preview, save, Bash compilation and execution, restart, and reset. |
+| In progress | Framework milestones 1–6 complete. |
+| Next action | Author the first installable curriculum unit using the draft outcomes and acceptance criteria in `requirements.md`. |
 | Blockers | None known |
 
 At the end of each work session, check off verified tasks and update this table with the last verified commit or working-tree state, checks run, the next concrete action, and any blocker. Leave unfinished tasks unchecked.
@@ -38,23 +38,26 @@ At the end of each work session, check off verified tasks and update this table 
 ## 4. Embed Interactive Bash
 
 - [x] Start Bash with a pseudoterminal (PTY) in the lesson workspace with the learner’s normal local permissions. Display its output in the lower pane and forward input while that pane has focus.
-- [x] Use F3 to switch focus between the editor and Bash or restart an exited shell. Propagate terminal size changes and clean up the Bash session when leaving the lesson or quitting.
+- [x] Use F3 or Ctrl-] to switch focus between the editor and Bash or restart an exited shell. Propagate terminal size changes and clean up the Bash session when leaving the lesson or quitting.
+- [x] On macOS, load `/etc/bashrc` followed by `~/.bashrc` when present. Verify the system startup and both focus shortcuts through a PTY.
 - [x] From Bash, confirm the working directory, compile and run the saved source with `rustc`, and verify compiler errors, interactive stdin, and Ctrl-C.
 
 ## 5. Style the TUI
 
-- [ ] Define a shared RGB palette for backgrounds, text, borders, focus, and selection. Apply it consistently to the menu, preview, lesson panes, and hotkey footer.
-- [ ] Add a compact ASCII title or illustration to the main menu and hide it on narrow or short terminals.
-- [ ] Check the theme in a truecolor terminal at normal and narrow sizes. Verify text contrast and confirm that focus, selection, and important states remain recognizable through markers or labels.
+- [x] Define a shared RGB palette for backgrounds, text, borders, focus, and selection. Apply it consistently to the menu, preview, lesson panes, and hotkey footer.
+- [x] Add a compact ASCII title or illustration to the main menu and hide it on narrow or short terminals.
+- [x] Check the theme in a truecolor terminal at normal and narrow sizes. Verify text contrast and confirm that focus, selection, and important states remain recognizable through markers or labels.
 
 ## 6. Install and Verify
 
-- [ ] Add a way to install a unit from a local directory. Validate its lesson layout and report name conflicts without replacing existing files.
-- [ ] Add the install script and package the app as a Cargo crate. Verify package contents and a local `cargo install --path .`.
-- [ ] Run `cargo fmt --check`, `cargo clippy --all-targets`, and `cargo test`. Repeat the full learner flow in a real terminal with a fresh workspace and after restart.
+- [x] Add a way to install a unit from a local directory. Validate its lesson layout and report name conflicts without replacing existing files.
+- [x] Add the install script and package the app as a Cargo crate. Verify package contents and a local `cargo install --path .`.
+- [x] Run `cargo fmt --check`, `cargo clippy --all-targets`, and `cargo test`. Repeat the full learner flow in a real terminal with a fresh workspace and after restart.
 
 ## Working Defaults
 
 Use **unit** for a group of lessons. Keep installed lesson files separate from learner workspaces. Use the unit and lesson directory names as identifiers and begin with local unit installation. Record changes to these defaults in the handoff when they affect the next milestone.
 
 Learner workspaces default to `~/.rust-learner/workspaces`. Set `RUST_LEARNER_WORKSPACES` to override the root.
+
+Install the binary with `./install.sh` or `cargo install --locked --path .`. Run `rust-learner install-unit PATH_TO_UNIT` to add a local unit, then launch `rust-learner`. Unit discovery and installation use `RUST_LEARNER_UNITS` when set, otherwise `./units` if it exists or `~/.rust-learner/units`.

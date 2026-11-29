@@ -28,10 +28,31 @@ This application is intended to be an easily extensible learning platform to hel
 ## Lesson Format Requirements
 1. Lessons must be provided as a folder containing one markdown file and one rust source file
 2. Lessons should be fairly atomic past the very basic elements of rust
-3. Groups of lessons can be created by putting multiple lessons in a folder. These will be called requirements
+3. A folder that contains multiple lessons is called a unit.
 4. All lessons groups (units) go into a specific working directory
 
 ## Functional Requirements
 1. This application needs an install script
 2. This application needs to be able to install additional lesson groups (units)
 3. This application should be packaged as an easilty installable rust crate.
+
+## Curriculum Requirements (Draft)
+
+The first unit should help a learner who is new to Rust get comfortable with the edit, save, compile, and run cycle. Assume the learner can enter a shell command and has a working Rust toolchain.
+
+### First Unit
+
+| Lesson | Learner outcome |
+| --- | --- |
+| Compile and run | Compile `main.rs` with `rustc main.rs -o lesson`, run `./lesson`, and change the program’s output. |
+| Bindings and values | Use a `let` binding and print its value with `println!`. |
+| Mutability | Read a compiler diagnostic for reassignment and use `let mut` when a value needs to change. |
+| Functions | Extract a short calculation into a function with a parameter and a return value. |
+
+### Lesson Acceptance Criteria
+
+- Give each lesson one observable outcome. State the task and show how to check the result from the Bash pane.
+- Supply one Markdown file and one standalone Rust starter file per lesson. Use the standard library for this first unit so each lesson can run with the same `rustc` workflow.
+- Keep starter code readable and leave a clear place for the learner’s edit. When a lesson intentionally starts with a compiler error, state what the learner should look for in the diagnostic.
+- Verify each lesson from a fresh workspace. Check that the learner can find the task, complete it, and confirm the expected output or resolve the intended compiler error.
+- Keep the curriculum unit separate from the framework’s test fixtures.

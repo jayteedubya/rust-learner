@@ -4,7 +4,6 @@ use std::{env, fs, io};
 
 use ratatui::crossterm::event::{self, Event, KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
 use ratatui::layout::{Constraint, Layout, Rect};
-use ratatui::style::{Modifier, Style};
 use ratatui::widgets::{Block, List, ListState, Paragraph, Wrap};
 use ratatui::{DefaultTerminal, Frame};
 
@@ -12,6 +11,12 @@ use rust_learner::lessons::Lesson;
 
 use crate::editor::Editor;
 use crate::shell::Shell;
+use crate::theme;
+
+const MENU_ART: &str = r#"     _     _
+    (o)___(o)
+ \__/(_____)\__/
+    /_/   \_\"#;
 
 enum View {
     Menu,
@@ -123,7 +128,7 @@ impl App<'_> {
             ..
         } = &mut self.view
         {
-            if key.code == KeyCode::F(3) {
+            if is_focus_shortcut(key) {
                 if !shell.is_open() {
                     **shell = start_shell(editor, shell_area)?;
                     *shell_focused = true;
@@ -226,6 +231,7 @@ impl App<'_> {
     fn draw(&mut self, frame: &mut Frame<'_>) {
         use Constraint::Percentage;
 
+        frame.render_widget(Block::default().style(theme::base()), frame.area());
         let [body, footer] = view_areas(frame.area());
         let lesson_name = self
             .selection
@@ -238,15 +244,25 @@ impl App<'_> {
 
         let legend = match &mut self.view {
             View::Menu => {
-                let block = Block::bordered().title("Rust Learner");
+                let menu_area = if body.width >= 40 && body.height >= 12 {
+                    let [art, menu] =
+                        Layout::vertical([Constraint::Length(5), Constraint::Min(0)]).areas(body);
+                    frame.render_widget(
+                        Paragraph::new(MENU_ART).centered().style(theme::accent()),
+                        art,
+                    );
+                    menu
+                } else {
+                    body
+                };
+                let block = theme::panel("Rust Learner", true);
                 if self.lessons.is_empty() {
-                    let message =
-                        "No lessons found. Add units to ./units or pass a units directory.";
+                    let message = "No lessons found. Run rust-learner install-unit UNIT_DIRECTORY.";
                     frame.render_widget(
                         Paragraph::new(message)
                             .block(block)
                             .wrap(Wrap { trim: true }),
-                        body,
+                        menu_area,
                     );
                 } else {
                     let entries = self
@@ -256,14 +272,14 @@ impl App<'_> {
                     let list = List::new(entries)
                         .block(block)
                         .highlight_symbol("> ")
-                        .highlight_style(Style::default().add_modifier(Modifier::REVERSED));
-                    frame.render_stateful_widget(list, body, &mut self.selection);
+                        .highlight_style(theme::selection());
+                    frame.render_stateful_widget(list, menu_area, &mut self.selection);
                 }
                 "Menu | ↑↓ Select · P Preview · Enter Open · Q Quit"
             }
             View::Preview(markdown) => {
                 let preview = Paragraph::new(markdown.as_str())
-                    .block(Block::bordered().title(format!("Preview {lesson_name}")))
+                    .block(theme::panel(format!("Preview {lesson_name}"), true))
                     .wrap(Wrap { trim: false });
                 frame.render_widget(preview, body);
                 "Preview | Enter Open · Esc Menu · Q Quit"
@@ -282,7 +298,7 @@ impl App<'_> {
                 .areas(upper);
                 frame.render_widget(
                     Paragraph::new(markdown.as_str())
-                        .block(Block::bordered().title(lesson_name))
+                        .block(theme::panel(lesson_name, false))
                         .wrap(Wrap { trim: false }),
                     lesson,
                 );
@@ -290,9 +306,9 @@ impl App<'_> {
                 editor.draw(frame, code, !bash_active && self.confirmation.is_none());
                 shell.draw(frame, terminal, bash_active);
                 if bash_active {
-                    "Bash | F3 Editor"
+                    "Bash | F3 or Ctrl-] Editor"
                 } else {
-                    "Lesson | F2 Save · F3 Bash · F4 Reset · F5/F6 Resize · Esc Menu · Ctrl-Q Quit"
+                    "Lesson | F2 Save · F3/Ctrl-] Bash · F4 Reset · F5/F6 Resize · Esc Menu · Ctrl-Q Quit"
                 }
             }
         };
@@ -307,10 +323,18 @@ impl App<'_> {
             None => self.error.as_deref(),
         };
         frame.render_widget(
-            Paragraph::new(notice.unwrap_or(legend)).wrap(Wrap { trim: true }),
+            Paragraph::new(notice.unwrap_or(legend))
+                .style(theme::footer(notice.is_some()))
+                .wrap(Wrap { trim: true }),
             footer,
         );
     }
+}
+
+fn is_focus_shortcut(key: KeyEvent) -> bool {
+    // Crossterm reports the legacy Ctrl-] byte as Ctrl-5.
+    key.code == KeyCode::F(3)
+        || (key.modifiers == KeyModifiers::CONTROL && matches!(key.code, KeyCode::Char(']' | '5')))
 }
 
 fn start_shell(editor: &Editor, area: Rect) -> io::Result<Shell> {
@@ -322,7 +346,12 @@ fn start_shell(editor: &Editor, area: Rect) -> io::Result<Shell> {
 }
 
 fn view_areas(area: Rect) -> [Rect; 2] {
-    let footer_height = if area.width < 78 { 2 } else { 1 };
+    let footer_height = match area.width {
+        0..=29 => 4,
+        30..=44 => 3,
+        45..=84 => 2,
+        _ => 1,
+    };
     Layout::vertical([Constraint::Min(0), Constraint::Length(footer_height)]).areas(area)
 }
 
