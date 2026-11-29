@@ -8,8 +8,8 @@ See [requirements.md](requirements.md) for the product requirements. The framewo
 | --- | --- |
 | Branch | `framework-build` |
 | Last verified | Formatting, Clippy, and seven tests passed. All four lessons in the first curriculum unit were installed, previewed, edited, saved, compiled, and run from fresh workspaces in a macOS PTY. The mutability starter produced E0384 before the fix. |
-| In progress | Framework milestones 1–6 and the first curriculum unit are complete. |
-| Next action | Define outcomes for the next curriculum unit. |
+| In progress | Framework milestones 1–6 and Rust Basics are complete. Control Flow outcomes and verification cases are drafted in `requirements.md`. |
+| Next action | Author the four Control Flow lessons as an installable unit under `curriculum/02-control-flow` and verify them from fresh workspaces. |
 | Blockers | None known |
 
 At the end of each work session, check off verified tasks and update this table with the last verified commit or working-tree state, checks run, the next concrete action, and any blocker. Leave unfinished tasks unchecked.
