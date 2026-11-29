@@ -7,9 +7,9 @@ See [requirements.md](requirements.md) for the product requirements. The framewo
 | Item | Status |
 | --- | --- |
 | Branch | `framework-build` |
-| Last verified | Formatting, Clippy, and seven tests passed. Cargo packaged and verified the crate. The install script built a release binary in a temporary prefix. A macOS PTY check exercised local unit installation, preview, save, Bash compilation and execution, restart, and reset. |
-| In progress | Framework milestones 1–6 complete. |
-| Next action | Author the first installable curriculum unit using the draft outcomes and acceptance criteria in `requirements.md`. |
+| Last verified | Formatting, Clippy, and seven tests passed. All four lessons in the first curriculum unit were installed, previewed, edited, saved, compiled, and run from fresh workspaces in a macOS PTY. The mutability starter produced E0384 before the fix. |
+| In progress | Framework milestones 1–6 and the first curriculum unit are complete. |
+| Next action | Define outcomes for the next curriculum unit. |
 | Blockers | None known |
 
 At the end of each work session, check off verified tasks and update this table with the last verified commit or working-tree state, checks run, the next concrete action, and any blocker. Leave unfinished tasks unchecked.
@@ -61,3 +61,5 @@ Use **unit** for a group of lessons. Keep installed lesson files separate from l
 Learner workspaces default to `~/.rust-learner/workspaces`. Set `RUST_LEARNER_WORKSPACES` to override the root.
 
 Install the binary with `./install.sh` or `cargo install --locked --path .`. Run `rust-learner install-unit PATH_TO_UNIT` to add a local unit, then launch `rust-learner`. Unit discovery and installation use `RUST_LEARNER_UNITS` when set, otherwise `./units` if it exists or `~/.rust-learner/units`.
+
+Install the first curriculum unit with `rust-learner install-unit curriculum/01-rust-basics` from the repository root.
