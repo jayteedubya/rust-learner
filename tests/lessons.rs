@@ -80,3 +80,36 @@ fn reopening_preserves_edits_and_reset_only_restores_the_active_source() {
     assert_eq!(fs::read_to_string(&second).unwrap(), "// another edit");
     assert_eq!(fs::read_to_string(&starter_path).unwrap(), starter);
 }
+
+#[test]
+fn installs_a_unit_and_leaves_an_existing_unit_untouched() {
+    let units = ScratchDirectory::new();
+    let source = fixture_units().join("first-unit");
+    let installed = rust_learner::lessons::install_unit(&source, &units.0).unwrap();
+    let mut lessons = discover(&units.0).unwrap().into_iter();
+    assert_eq!(installed, units.0.join("first-unit"));
+    assert_eq!(lessons.len(), 2);
+
+    let markdown = lessons.next().unwrap().markdown;
+    fs::write(&markdown, "Existing lesson").unwrap();
+    let error = rust_learner::lessons::install_unit(&source, &units.0).unwrap_err();
+
+    assert_eq!(error.kind(), std::io::ErrorKind::AlreadyExists);
+    assert_eq!(fs::read_to_string(markdown).unwrap(), "Existing lesson");
+    assert_eq!(fs::read_dir(&units.0).unwrap().count(), 1);
+}
+
+#[test]
+fn rejects_invalid_unit_content_without_leaving_a_partial_install() {
+    let source = ScratchDirectory::new();
+    let lesson = source.0.join("lesson");
+    fs::create_dir(&lesson).unwrap();
+    fs::write(lesson.join("lesson.md"), [0xff]).unwrap();
+    fs::write(lesson.join("main.rs"), "fn main() {}").unwrap();
+
+    let units = ScratchDirectory::new();
+    let error = rust_learner::lessons::install_unit(&source.0, &units.0).unwrap_err();
+    assert_eq!(error.kind(), std::io::ErrorKind::InvalidData);
+    assert!(discover(&units.0).unwrap().is_empty());
+    assert_eq!(fs::read_dir(&units.0).unwrap().count(), 0);
+}

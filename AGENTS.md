@@ -27,4 +27,6 @@ Use Rust’s built-in test framework. Keep unit tests in a `#[cfg(test)]` module
 
 ## Commits and Pull Requests
 
+Suggest a concise, imperative Git commit message at the end of each turn.
+
 Use short, imperative commit subjects, such as “Add word count exercise.” In pull requests, describe the change, how you verified it, and any related issue. If the change affects command-line output, include a short example.
