@@ -60,10 +60,23 @@ Build on Rust Basics. Learners use bindings and functions to make decisions and 
 | Looping while a condition holds | Use a `while` loop to update a mutable binding and stop at a boundary. | Count down from 3, printing 3, 2, 1, then print `Done` once. |
 | Matching values | Use `match` to handle specific values and a wildcard for all remaining cases. | Pass `"start"`, `"stop"`, and another string to a function and verify a distinct response for each. |
 
+### Third Unit — Ownership and Borrowing
+
+Build on bindings, mutability, and functions. Use `String` throughout so learners can see when an owned value moves, when a function borrows it, and when a borrow ends.
+
+| Lesson | Learner outcome | Bash check |
+| --- | --- | --- |
+| Moves | Identify the binding that owns a `String` after assignment and use that binding. | Compile a starter that reads the original binding after the move. Look for E0382, then print `Hello` through the new owner. |
+| Shared references | Pass a string to a function as `&str` so the caller can still use it afterward. | Print the length of `"Rust"` inside the function, then print `Rust` in the caller. |
+| Mutable references | Pass `&mut String` to a function that appends text in place. | Append `!` inside the function and print `Hello!` in the caller. |
+| When a borrow ends | Reorder a read and a mutation so a shared reference has its last use before mutation. | Look for E0502 in the starter, then print `Hello` through the reference and `Hello!` after the mutation. |
+
+Ask learners to resolve these exercises using moves and references. Introduce cloning in a separate exercise when a second owned value is useful.
+
 ### Lesson Acceptance Criteria
 
 - Give each lesson one observable outcome. State the task and show how to check the result from the Bash pane.
-- Supply one Markdown file and one standalone Rust starter file per lesson. Use the standard library for the first two units so each lesson can run with the same `rustc` workflow.
+- Supply one Markdown file and one standalone Rust starter file per lesson. Use the standard library for the first three units so each lesson can run with the same `rustc` workflow.
 - Keep starter code readable and leave a clear place for the learner’s edit. When a lesson intentionally starts with a compiler error, state what the learner should look for in the diagnostic.
 - Verify each lesson from a fresh workspace. Check that the learner can find the task, complete it, and confirm the expected output or resolve the intended compiler error.
 - Keep the curriculum unit separate from the framework’s test fixtures.

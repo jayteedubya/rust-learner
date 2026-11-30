@@ -8,8 +8,8 @@ See [requirements.md](requirements.md) for the product requirements. The framewo
 | --- | --- |
 | Branch | `framework-build` |
 | Last verified | Formatting, Clippy, and seven tests passed. All four Control Flow lessons were installed, edited, saved, and compiled in Bash from fresh workspaces in a macOS PTY. The resulting binaries produced the expected output. |
-| In progress | Framework milestones 1–6, Rust Basics, and Control Flow are complete. |
-| Next action | Draft the learning outcomes and verification cases for an Ownership and Borrowing unit. |
+| In progress | Framework milestones 1–6, Rust Basics, and Control Flow are complete. Ownership and Borrowing outcomes and verification cases are drafted in `requirements.md`. |
+| Next action | Author the four lessons under `curriculum/03-ownership-and-borrowing` and verify them from fresh workspaces. |
 | Blockers | None known |
 
 At the end of each work session, check off verified tasks and update this table with the last verified commit or working-tree state, checks run, the next concrete action, and any blocker. Leave unfinished tasks unchecked.
