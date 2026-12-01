@@ -1,4 +1,4 @@
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 use std::{env, fs, io};
 
@@ -7,6 +7,7 @@ use ratatui::layout::{Constraint, Layout, Rect};
 use ratatui::widgets::{Block, List, ListState, Paragraph, Wrap};
 use ratatui::{DefaultTerminal, Frame};
 
+use rust_learner::curriculum::{Curriculum, Track};
 use rust_learner::lessons::Lesson;
 
 use crate::editor::Editor;
@@ -36,7 +37,8 @@ enum Confirmation {
 }
 
 struct App<'a> {
-    lessons: &'a [Lesson],
+    lessons: Vec<&'a Lesson>,
+    curriculum: Option<(&'a Curriculum, Track)>,
     selection: ListState,
     view: View,
     text_width: u16,
@@ -45,18 +47,54 @@ struct App<'a> {
     error: Option<String>,
 }
 
-pub fn run(lessons: &[Lesson]) -> io::Result<()> {
+pub fn run(lessons: Vec<&Lesson>) -> io::Result<()> {
+    launch(lessons, workspace_root()?, None)
+}
+
+pub fn run_curriculum(curriculum: &Curriculum, track: Track, root: &Path) -> io::Result<()> {
+    let workspace = workspace_root()?
+        .join(".curricula")
+        .join(curriculum_scope(root));
+    launch(
+        curriculum.lessons(track),
+        workspace,
+        Some((curriculum, track)),
+    )
+}
+
+fn launch<'a>(
+    lessons: Vec<&'a Lesson>,
+    workspace_root: PathBuf,
+    curriculum: Option<(&'a Curriculum, Track)>,
+) -> io::Result<()> {
+    let selection = ListState::default().with_selected((!lessons.is_empty()).then_some(0));
     let mut app = App {
         lessons,
-        selection: ListState::default().with_selected((!lessons.is_empty()).then_some(0)),
+        curriculum,
+        selection,
         view: View::Menu,
         text_width: 33,
-        workspace_root: workspace_root()?,
+        workspace_root,
         confirmation: None,
         error: None,
     };
 
     ratatui::run(|terminal| app.run(terminal))
+}
+
+fn curriculum_scope(root: &Path) -> PathBuf {
+    use std::path::Component;
+
+    // A marker separates canonical path components from unit/lesson names.
+    // The mirrored path keeps equally named curricula in separate workspaces.
+    let mut scope = PathBuf::new();
+    for component in root.components() {
+        if let Component::Normal(name) = component {
+            scope.push("root");
+            scope.push(name);
+        }
+    }
+    scope.join("lessons")
 }
 
 fn workspace_root() -> io::Result<PathBuf> {
@@ -181,6 +219,16 @@ impl App<'_> {
                         .select(Some((index + 1).min(self.lessons.len() - 1)));
                 }
             }
+            (View::Menu, KeyCode::Char('t')) => {
+                if let Some((curriculum, track)) = &mut self.curriculum {
+                    *track = match track {
+                        Track::Slow => Track::Fast,
+                        Track::Fast => Track::Slow,
+                    };
+                    self.lessons = curriculum.lessons(*track);
+                    self.selection = ListState::default().with_selected(Some(0));
+                }
+            }
             (View::Menu, KeyCode::Char('p')) => {
                 if let Some(index) = self.selection.selected() {
                     self.view = View::Preview(fs::read_to_string(&self.lessons[index].markdown)?);
@@ -188,7 +236,7 @@ impl App<'_> {
             }
             (_, KeyCode::Enter) => {
                 if let Some(index) = self.selection.selected() {
-                    let lesson = &self.lessons[index];
+                    let lesson = self.lessons[index];
                     let markdown = fs::read_to_string(&lesson.markdown)?;
                     let editor = Editor::open(lesson.open_workspace(&self.workspace_root)?)?;
                     let shell = Box::new(start_shell(&editor, shell_area)?);
@@ -216,7 +264,7 @@ impl App<'_> {
                     if let (Some(index), View::Lesson { editor, .. }) =
                         (self.selection.selected(), &mut self.view)
                     {
-                        let lesson = &self.lessons[index];
+                        let lesson = self.lessons[index];
                         lesson.reset_workspace(&self.workspace_root)?;
                         *editor = Editor::open(lesson.open_workspace(&self.workspace_root)?)?;
                     }
@@ -237,7 +285,7 @@ impl App<'_> {
             .selection
             .selected()
             .map(|index| {
-                let lesson = &self.lessons[index];
+                let lesson = self.lessons[index];
                 format!("{}/{}", lesson.unit, lesson.name)
             })
             .unwrap_or_default();
@@ -255,7 +303,12 @@ impl App<'_> {
                 } else {
                     body
                 };
-                let block = theme::panel("Rust Learner", true);
+                let title = match self.curriculum {
+                    Some((_, Track::Slow)) => "Rust Learner [Slow]",
+                    Some((_, Track::Fast)) => "Rust Learner [Fast]",
+                    None => "Rust Learner",
+                };
+                let block = theme::panel(title, true);
                 if self.lessons.is_empty() {
                     let message = "No lessons found. Run rust-learner install-unit UNIT_DIRECTORY.";
                     frame.render_widget(
@@ -275,7 +328,11 @@ impl App<'_> {
                         .highlight_style(theme::selection());
                     frame.render_stateful_widget(list, menu_area, &mut self.selection);
                 }
-                "Menu | ↑↓ Select · P Preview · Enter Open · Q Quit"
+                if self.curriculum.is_some() {
+                    "Menu | ↑↓ Select · P Preview · Enter Open · T Track · Q Quit"
+                } else {
+                    "Menu | ↑↓ Select · P Preview · Enter Open · Q Quit"
+                }
             }
             View::Preview(markdown) => {
                 let preview = Paragraph::new(markdown.as_str())

@@ -38,6 +38,14 @@ This application is intended to be an easily extensible learning platform to hel
 
 ## Curriculum Requirements (Draft)
 
+### Tracks Required for Every Curriculum
+
+- A curriculum supplies an ordered Slow track for first-time programmers and an ordered Fast track for programmers fluent in another language. Both paths reach the same core outcomes and capstone.
+- The Slow track starts with running and reading a program, introduces one concept at a time, and gives guided practice before combining concepts.
+- The Fast track uses short Rust-specific checkpoints for syntax, ownership, borrowing, and compiler diagnostics. Each checkpoint names the Slow material to revisit if needed.
+- A curriculum directory declares both paths in `slow.track` and `fast.track`, with one unit directory name per line in teaching order. Both lists must be nonempty and refer to units with lessons. The author can list the same unit in both tracks. Its lessons share a workspace across the two tracks.
+- Offer track choice when opening any curriculum. Installing a complete curriculum must validate both paths before adding it. Keep package and workspace identities distinct across curricula.
+
 The first unit should help a learner who is new to Rust get comfortable with the edit, save, compile, and run cycle. Assume the learner can enter a shell command and has a working Rust toolchain.
 
 ### First Unit
@@ -72,6 +80,19 @@ Build on bindings, mutability, and functions. Use `String` throughout so learner
 | When a borrow ends | Reorder a read and a mutation so a shared reference has its last use before mutation. | Look for E0502 in the starter, then print `Hello` through the reference and `Hello!` after the mutation. |
 
 Ask learners to resolve these exercises using moves and references. Introduce cloning in a separate exercise when a second owned value is useful.
+
+### Shared Curriculum Beyond the Foundations
+
+| Unit | What learners should be able to build or explain |
+| --- | --- |
+| Structs and `impl` | Model owned state with a struct. Write associated constructors and use `&self` and `&mut self` receivers. Hide fields in a module and enforce an invariant through public methods. |
+| Enums and errors | Use data-bearing enum variants to represent state. Use `Option`, `Result`, and `?` to handle missing data and report recoverable errors. |
+| Collections and iterators | Choose between `Vec` and `HashMap`, borrow during iteration, and use iterator adapters to transform and summarize records. |
+| Traits and composition | Compose types with fields, define a trait that multiple types implement, and choose between generic bounds and trait objects. Use these tools to model interfaces and polymorphism in Rust. |
+| Lifetimes and API design | Use borrowed fields and explicit lifetime relationships in a small API. Compare owned and borrowed return types and explain when each makes sense. |
+| Cargo, modules, and tests | Organize a multi-file Cargo project into modules, choose visibility boundaries, and add unit and integration tests for normal and error cases. |
+| Closures and concurrency | Use closures and channels to coordinate a worker thread, then handle message delivery and shutdown. |
+| Capstone | Build a Cargo-based task tracker with private state, pluggable storage behind a trait, useful errors, and automated tests. Both tracks use the same acceptance checks. |
 
 ### Lesson Acceptance Criteria
 
