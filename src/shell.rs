@@ -12,7 +12,7 @@ use ratatui::layout::Rect;
 use ratatui::widgets::Paragraph;
 
 use crate::shell_screen::Screen;
-use crate::theme;
+use crate::theme::{self, Accent};
 
 // macOS loads /etc/bashrc through /etc/profile. Load it explicitly for this
 // non-login shell, then load the user's Bash configuration in the same session.
@@ -196,7 +196,7 @@ impl Shell {
             (true, false) => "Bash",
             (false, _) => "Bash [exited]",
         };
-        let block = theme::panel(title, focused);
+        let block = theme::accented_panel(title, focused, Accent::Pink);
         let inner = block.inner(area);
         frame.render_widget(block, area);
         if !inner.is_empty() {

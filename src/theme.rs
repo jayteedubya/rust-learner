@@ -2,23 +2,41 @@ use ratatui::style::{Color, Modifier, Style};
 use ratatui::text::Line;
 use ratatui::widgets::Block;
 
-const BACKGROUND: Color = Color::Rgb(12, 24, 19);
-const TEXT: Color = Color::Rgb(220, 240, 226);
-const BORDER: Color = Color::Rgb(111, 155, 126);
-const ACCENT: Color = Color::Rgb(139, 246, 166);
-const FOOTER_BACKGROUND: Color = Color::Rgb(27, 55, 41);
-const NOTICE: Color = Color::Rgb(255, 216, 138);
+const BACKGROUND: Color = Color::Rgb(0, 0, 0);
+const TEXT: Color = Color::Rgb(245, 245, 245);
+const BORDER: Color = Color::Rgb(127, 127, 127);
+const FOOTER_BACKGROUND: Color = Color::Rgb(24, 24, 24);
+const NOTICE: Color = Color::Rgb(255, 205, 104);
+
+#[derive(Clone, Copy)]
+pub enum Accent {
+    Cyan,
+    Pink,
+    Lime,
+}
+
+impl Accent {
+    fn color(self) -> Color {
+        match self {
+            Self::Cyan => Color::Rgb(51, 226, 255),
+            Self::Pink => Color::Rgb(255, 105, 202),
+            Self::Lime => Color::Rgb(179, 255, 91),
+        }
+    }
+
+    pub fn style(self) -> Style {
+        Style::default()
+            .fg(self.color())
+            .add_modifier(Modifier::BOLD)
+    }
+
+    pub fn filled(self) -> Style {
+        self.style().fg(BACKGROUND).bg(self.color())
+    }
+}
 
 pub fn base() -> Style {
     Style::default().fg(TEXT).bg(BACKGROUND)
-}
-
-pub fn accent() -> Style {
-    Style::default().fg(ACCENT).add_modifier(Modifier::BOLD)
-}
-
-pub fn selection() -> Style {
-    accent().fg(BACKGROUND).bg(ACCENT)
 }
 
 pub fn footer(notice: bool) -> Style {
@@ -28,10 +46,18 @@ pub fn footer(notice: bool) -> Style {
 }
 
 pub fn panel<'a>(title: impl Into<Line<'a>>, focused: bool) -> Block<'a> {
-    let border = if focused { ACCENT } else { BORDER };
+    accented_panel(title, focused, Accent::Cyan)
+}
+
+pub fn accented_panel<'a>(title: impl Into<Line<'a>>, focused: bool, accent: Accent) -> Block<'a> {
+    let border = if focused { accent.color() } else { BORDER };
 
     Block::bordered()
         .title(title)
-        .title_style(accent())
+        .title_style(if focused {
+            accent.filled()
+        } else {
+            Style::default().fg(TEXT)
+        })
         .border_style(Style::default().fg(border))
 }

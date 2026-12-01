@@ -12,11 +12,12 @@ This application is intended to be an easily extensible learning platform to hel
   - Both content boxes must default to 33% screen width for text and 66% screen width for code
   - Both content boxes must be horizontally resizable
 7. The lesson view must have an interactive Bash terminal below the two main panes. Start Bash in the active lesson's working directory and let it run with the learner's normal local permissions. The learner can use it to compile and run their code.
+8. Let learners cycle among the lesson text, editor, and Bash with Ctrl-Space and jump to panes with a Vim-style Ctrl-W prefix. Support j/k navigation in the menu and scrolling in the preview and lesson text.
 
 ## TUI Styling
 
-- Use a green-dominant RGB palette across the menu, preview, and lesson views. Use bright green for selection and focus, muted green for borders, and high-contrast text on a dark background.
-- Add a playful ASCII title or small illustration to the main menu. Keep decorative elements compact and omit them when space is needed for lessons or hotkeys.
+- Use black backgrounds, white text, and neutral borders for the reading and code areas. Use saturated RGB fills for selections and focused titles, and accent the hotkeys so available actions are easy to spot.
+- Use a readable ASCII wordmark, distinct illustrations for the tracks, and relevant art for previews and lessons. Hide illustrations whenever they would crowd the lesson content or hotkeys.
 - Indicate focus, selection, and important states with visible markers or text as well as color.
 
 ## Learner Workspace

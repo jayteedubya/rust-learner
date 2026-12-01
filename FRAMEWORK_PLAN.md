@@ -7,7 +7,7 @@ See [requirements.md](requirements.md) for the product requirements. The framewo
 | Item | Status |
 | --- | --- |
 | Branch | `framework-build` |
-| Last verified | Formatting, Clippy, and nine tests passed. Verified curriculum installation and rejection of invalid or duplicate packages, compiled and ran the six new exercises, and switched tracks in a PTY while keeping shared lesson progress. |
+| Last verified | Formatting, Clippy, and nine tests passed. Truecolor PTY checks at 120×48, 34×48, and 120×10 verified the black-and-white theme, track accents, focus labels, and responsive art. Curriculum installation, exercise output, and shared progress were verified in the prior pass. |
 | In progress | Framework milestones 1–6 are complete. Two-track curriculum installation and selection are implemented, with introductory lessons for each track and a shared Structs and `impl` unit. |
 | Next action | Author the shared Enums and Errors unit and expand the Fast checkpoint coverage. |
 | Blockers | None known |
@@ -44,9 +44,10 @@ At the end of each work session, check off verified tasks and update this table 
 
 ## 5. Style the TUI
 
-- [x] Define a shared RGB palette for backgrounds, text, borders, focus, and selection. Apply it consistently to the menu, preview, lesson panes, and hotkey footer.
-- [x] Add a compact ASCII title or illustration to the main menu and hide it on narrow or short terminals.
+- [x] Apply a black-and-white theme with saturated RGB selections, focused titles, hotkeys, and a multicolor wordmark. Verify the controls at regular and narrow widths.
+- [x] Add a Rust ASCII wordmark and distinct art for the tracks, previews, and lesson view. Hide art on narrow or short terminals.
 - [x] Check the theme in a truecolor terminal at normal and narrow sizes. Verify text contrast and confirm that focus, selection, and important states remain recognizable through markers or labels.
+- [x] Add home-row navigation. Use j/k in menus and reading views, Ctrl-Space to cycle panes, and Ctrl-W followed by h/j/k/l or w to move focus without taking a hand off the home row.
 
 ## 6. Install and Verify
 
