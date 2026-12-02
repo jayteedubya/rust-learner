@@ -3,3 +3,4 @@
 02-control-flow
 03-ownership-and-borrowing
 04-structs-and-impl
+05-enums-and-errors

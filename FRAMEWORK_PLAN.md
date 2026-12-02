@@ -7,9 +7,9 @@ See [requirements.md](requirements.md) for the product requirements. The framewo
 | Item | Status |
 | --- | --- |
 | Branch | `framework-build` |
-| Last verified | Formatting, Clippy, and nine tests passed. Truecolor PTY checks at 120×48, 34×48, and 120×10 verified the black-and-white theme, track accents, focus labels, and responsive art. Curriculum installation, exercise output, and shared progress were verified in the prior pass. |
-| In progress | Framework milestones 1–6 are complete. Two-track curriculum installation and selection are implemented, with introductory lessons for each track and a shared Structs and `impl` unit. |
-| Next action | Author the shared Enums and Errors unit and expand the Fast checkpoint coverage. |
+| Last verified | Formatting, Clippy, and nine tests passed. Installed the curriculum and verified all five new exercises in fresh TUI workspaces using Ctrl-S and the Bash pane. |
+| In progress | Framework milestones 1–6 are complete. Both curriculum tracks reach Enums and Errors, and Fast includes ownership and control-flow checkpoints. |
+| Next action | Author the shared Collections and Iterators unit. |
 | Blockers | None known |
 
 At the end of each work session, check off verified tasks and update this table with the last verified commit or working-tree state, checks run, the next concrete action, and any blocker. Leave unfinished tasks unchecked.
