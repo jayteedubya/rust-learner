@@ -1,5 +1,6 @@
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use rust_learner::lessons::discover;
@@ -8,12 +9,14 @@ struct ScratchDirectory(PathBuf);
 
 impl ScratchDirectory {
     fn new() -> Self {
+        static NEXT_ID: AtomicU64 = AtomicU64::new(0);
+        let id = NEXT_ID.fetch_add(1, Ordering::Relaxed);
         let timestamp = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .unwrap()
             .as_nanos();
         let path = std::env::temp_dir().join(format!(
-            "rust-learner-test-{}-{timestamp}",
+            "rust-learner-test-{}-{timestamp}-{id}",
             std::process::id()
         ));
         fs::create_dir(&path).unwrap();
@@ -112,4 +115,64 @@ fn rejects_invalid_unit_content_without_leaving_a_partial_install() {
     assert_eq!(error.kind(), std::io::ErrorKind::InvalidData);
     assert!(discover(&units.0).unwrap().is_empty());
     assert_eq!(fs::read_dir(&units.0).unwrap().count(), 0);
+}
+
+#[test]
+fn curriculum_tracks_keep_their_order_and_share_lesson_identity() {
+    use rust_learner::curriculum::{Curriculum, Track};
+
+    let root = ScratchDirectory::new();
+    let fixtures = fixture_units().join("first-unit");
+    let units = ["foundations", "accelerator", "shared"];
+    for name in units {
+        let source = root.0.join(name);
+        let lesson = source.join("lesson");
+        fs::create_dir_all(&lesson).unwrap();
+        fs::copy(
+            fixtures.join("01-hello/lesson.md"),
+            lesson.join("lesson.md"),
+        )
+        .unwrap();
+        fs::copy(fixtures.join("01-hello/main.rs"), lesson.join("main.rs")).unwrap();
+    }
+    fs::write(root.0.join("slow.track"), "foundations\nshared\n").unwrap();
+    fs::write(root.0.join("fast.track"), "accelerator\nshared\n").unwrap();
+
+    let curriculum = Curriculum::load(&root.0).unwrap();
+    let slow = curriculum.lessons(Track::Slow);
+    let fast = curriculum.lessons(Track::Fast);
+    assert_eq!(
+        slow.iter()
+            .map(|lesson| lesson.unit.as_str())
+            .collect::<Vec<_>>(),
+        ["foundations", "shared"]
+    );
+    assert_eq!(
+        fast.iter()
+            .map(|lesson| lesson.unit.as_str())
+            .collect::<Vec<_>>(),
+        ["accelerator", "shared"]
+    );
+    assert!(std::ptr::eq(slow[1], fast[1]));
+}
+
+#[test]
+fn curriculum_requires_both_tracks_and_rejects_invalid_unit_references() {
+    use rust_learner::curriculum::Curriculum;
+
+    let root = ScratchDirectory::new();
+    fs::write(root.0.join("slow.track"), "intro").unwrap();
+    let error = Curriculum::load(&root.0).err().unwrap();
+    assert!(error.to_string().contains("fast.track"));
+
+    for (fast_track, expected) in [
+        ("", "list at least one"),
+        ("../outside", "invalid unit directory"),
+        ("fast\nfast", "duplicate unit"),
+        ("missing", "missing or has no lessons"),
+    ] {
+        fs::write(root.0.join("fast.track"), fast_track).unwrap();
+        let error = Curriculum::load(&root.0).err().unwrap();
+        assert!(error.to_string().contains(expected));
+    }
 }

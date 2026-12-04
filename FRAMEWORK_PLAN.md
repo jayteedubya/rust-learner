@@ -7,9 +7,9 @@ See [requirements.md](requirements.md) for the product requirements. The framewo
 | Item | Status |
 | --- | --- |
 | Branch | `framework-build` |
-| Last verified | Formatting, Clippy, and seven tests passed. All four lessons in the first curriculum unit were installed, previewed, edited, saved, compiled, and run from fresh workspaces in a macOS PTY. The mutability starter produced E0384 before the fix. |
-| In progress | Framework milestones 1–6 and the first curriculum unit are complete. |
-| Next action | Define outcomes for the next curriculum unit. |
+| Last verified | Formatting, Clippy, and nine tests passed. Truecolor PTY checks at 120×48, 34×48, and 120×10 verified the black-and-white theme, track accents, focus labels, and responsive art. Curriculum installation, exercise output, and shared progress were verified in the prior pass. |
+| In progress | Framework milestones 1–6 are complete. Two-track curriculum installation and selection are implemented, with introductory lessons for each track and a shared Structs and `impl` unit. |
+| Next action | Author the shared Enums and Errors unit and expand the Fast checkpoint coverage. |
 | Blockers | None known |
 
 At the end of each work session, check off verified tasks and update this table with the last verified commit or working-tree state, checks run, the next concrete action, and any blocker. Leave unfinished tasks unchecked.
@@ -44,9 +44,10 @@ At the end of each work session, check off verified tasks and update this table 
 
 ## 5. Style the TUI
 
-- [x] Define a shared RGB palette for backgrounds, text, borders, focus, and selection. Apply it consistently to the menu, preview, lesson panes, and hotkey footer.
-- [x] Add a compact ASCII title or illustration to the main menu and hide it on narrow or short terminals.
+- [x] Apply a black-and-white theme with saturated RGB selections, focused titles, hotkeys, and a multicolor wordmark. Verify the controls at regular and narrow widths.
+- [x] Add a Rust ASCII wordmark and distinct art for the tracks, previews, and lesson view. Hide art on narrow or short terminals.
 - [x] Check the theme in a truecolor terminal at normal and narrow sizes. Verify text contrast and confirm that focus, selection, and important states remain recognizable through markers or labels.
+- [x] Add home-row navigation. Use j/k in menus and reading views, Ctrl-Space to cycle panes, and Ctrl-W followed by h/j/k/l or w to move focus without taking a hand off the home row.
 
 ## 6. Install and Verify
 
@@ -63,3 +64,17 @@ Learner workspaces default to `~/.rust-learner/workspaces`. Set `RUST_LEARNER_WO
 Install the binary with `./install.sh` or `cargo install --locked --path .`. Run `rust-learner install-unit PATH_TO_UNIT` to add a local unit, then launch `rust-learner`. Unit discovery and installation use `RUST_LEARNER_UNITS` when set, otherwise `./units` if it exists or `~/.rust-learner/units`.
 
 Install the first curriculum unit with `rust-learner install-unit curriculum/01-rust-basics` from the repository root.
+
+Install the second unit with `rust-learner install-unit curriculum/02-control-flow`.
+
+Install the third unit with `rust-learner install-unit curriculum/03-ownership-and-borrowing`.
+
+## 7. Support Two Tracks in Every Curriculum
+
+- [x] Require ordered Slow and Fast unit lists and validate both when a curriculum opens. Keep shared lesson workspaces common to both paths.
+- [x] Allow track selection at launch. From the repository root, run `cargo run -- curriculum curriculum slow` or `cargo run -- curriculum curriculum fast`.
+- [x] Add a first-program lesson for Slow and a Rust-specific ownership checkpoint for Fast. Give both paths access to Structs and `impl`.
+- [x] Install curricula with `rust-learner install-curriculum PATH`. Validate both paths before installation and use T in the menu to switch tracks while retaining shared lesson work.
+- [ ] Expand Slow with guided practice and Fast with Rust-specific checkpoints tied to the same shared outcomes.
+- [ ] Author the shared units in `requirements.md`, including traits, composition, lifetimes, and the task tracker capstone. Extend the lesson format for Cargo projects before authoring the multi-file units.
+- [ ] Verify that a new learner and an experienced programmer can follow their respective paths to the same capstone acceptance checks.

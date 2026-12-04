@@ -90,21 +90,7 @@ pub fn install_unit(source: &Path, root: &Path) -> io::Result<PathBuf> {
             }
         }
 
-        // Reserve the destination exclusively, including when it is an empty directory.
-        fs::create_dir(&destination).map_err(|error| {
-            if error.kind() == io::ErrorKind::AlreadyExists {
-                io::Error::new(
-                    io::ErrorKind::AlreadyExists,
-                    format!("unit already exists at {}", destination.display()),
-                )
-            } else {
-                error
-            }
-        })?;
-        if let Err(error) = fs::rename(&staging, &destination) {
-            let _ = fs::remove_dir(&destination);
-            return Err(error);
-        }
+        publish_directory(&staging, &destination)?;
         Ok(destination)
     })();
 
@@ -114,7 +100,26 @@ pub fn install_unit(source: &Path, root: &Path) -> io::Result<PathBuf> {
     result
 }
 
-fn create_staging_directory(root: &Path) -> io::Result<PathBuf> {
+pub(crate) fn publish_directory(staging: &Path, destination: &Path) -> io::Result<()> {
+    // Reserve the destination exclusively, including when it is an empty directory.
+    fs::create_dir(destination).map_err(|error| {
+        if error.kind() == io::ErrorKind::AlreadyExists {
+            io::Error::new(
+                io::ErrorKind::AlreadyExists,
+                format!("destination already exists at {}", destination.display()),
+            )
+        } else {
+            error
+        }
+    })?;
+    if let Err(error) = fs::rename(staging, destination) {
+        let _ = fs::remove_dir(destination);
+        return Err(error);
+    }
+    Ok(())
+}
+
+pub(crate) fn create_staging_directory(root: &Path) -> io::Result<PathBuf> {
     static NEXT_ID: AtomicU64 = AtomicU64::new(0);
 
     loop {
@@ -155,7 +160,7 @@ fn child_directories(directory: &Path) -> io::Result<Vec<PathBuf>> {
     Ok(directories)
 }
 
-fn directory_name(path: &Path) -> io::Result<String> {
+pub(crate) fn directory_name(path: &Path) -> io::Result<String> {
     path.file_name()
         .and_then(|name| name.to_str())
         .map(str::to_owned)

@@ -3,7 +3,8 @@ use std::io::{self, IsTerminal};
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-use rust_learner::lessons;
+use rust_learner::curriculum::{self, Curriculum, Track};
+use rust_learner::lessons::{self, Lesson};
 
 mod editor;
 mod shell;
@@ -13,6 +14,8 @@ mod tui;
 
 const USAGE: &str = "Usage: rust-learner [UNITS_DIRECTORY]
        rust-learner install-unit UNIT_DIRECTORY
+       rust-learner install-curriculum CURRICULUM_DIRECTORY
+       rust-learner curriculum DIRECTORY_OR_INSTALLED_NAME [slow|fast]
 
 Set RUST_LEARNER_UNITS to choose the units directory.
 By default, use ./units if present, otherwise ~/.rust-learner/units.";
@@ -45,6 +48,37 @@ fn run() -> io::Result<()> {
             println!("Installed unit at {}", installed.display());
             return Ok(());
         }
+        Some("install-curriculum") => {
+            let source = args
+                .next()
+                .filter(|_| args.next().is_none())
+                .ok_or_else(usage_error)?;
+            let installed = curriculum::install(&PathBuf::from(source), &curricula_root()?)?;
+            println!("Installed curriculum at {}", installed.display());
+            return Ok(());
+        }
+        Some("curriculum") => {
+            let root = args.next().map(PathBuf::from).ok_or_else(usage_error)?;
+            let track = match args.next() {
+                None => Track::Slow,
+                Some(track) if track == "slow" => Track::Slow,
+                Some(track) if track == "fast" => Track::Fast,
+                Some(_) => return Err(usage_error()),
+            };
+            if args.next().is_some() {
+                return Err(usage_error());
+            }
+            let root = if !root.exists() && curriculum::is_directory_name(&root) {
+                curricula_root()?.join(root)
+            } else {
+                root
+            };
+            let curriculum = Curriculum::load(&root)?;
+            if io::stdin().is_terminal() && io::stdout().is_terminal() {
+                return tui::run_curriculum(&curriculum, track, &root.canonicalize()?);
+            }
+            return list_lessons(&curriculum.lessons(track));
+        }
         _ if args.next().is_some() => return Err(usage_error()),
         _ => {}
     }
@@ -59,10 +93,14 @@ fn run() -> io::Result<()> {
         Err(error) => return Err(error),
     };
 
+    let available_lessons: Vec<_> = available_lessons.iter().collect();
     if io::stdin().is_terminal() && io::stdout().is_terminal() {
-        return tui::run(&available_lessons);
+        return tui::run(available_lessons);
     }
+    list_lessons(&available_lessons)
+}
 
+fn list_lessons(available_lessons: &[&Lesson]) -> io::Result<()> {
     if available_lessons.is_empty() {
         println!("No lessons found. Run rust-learner install-unit UNIT_DIRECTORY.");
     } else {
@@ -72,6 +110,10 @@ fn run() -> io::Result<()> {
     }
 
     Ok(())
+}
+
+fn curricula_root() -> io::Result<PathBuf> {
+    Ok(units_root()?.join(".curricula"))
 }
 
 fn units_root() -> io::Result<PathBuf> {
