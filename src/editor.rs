@@ -70,12 +70,22 @@ impl Editor {
         }
     }
 
-    pub fn draw(&mut self, frame: &mut Frame<'_>, area: Rect, show_cursor: bool) {
+    pub fn draw(
+        &mut self,
+        frame: &mut Frame<'_>,
+        area: Rect,
+        show_cursor: bool,
+        relative_path: Option<&Path>,
+    ) {
         let title = match (show_cursor, self.is_dirty()) {
             (true, true) => "Code [focus] [unsaved]",
             (true, false) => "Code [focus]",
             (false, true) => "Code [unsaved]",
             (false, false) => "Code",
+        };
+        let title = match relative_path {
+            Some(path) => format!("{title} {}", path.display()),
+            None => title.to_owned(),
         };
         let block = theme::panel(title, show_cursor);
         let inner = block.inner(area);

@@ -7,9 +7,9 @@ See [requirements.md](requirements.md) for the product requirements. The framewo
 | Item | Status |
 | --- | --- |
 | Branch | `framework-build` |
-| Last verified | Formatting, Clippy, and nine tests passed. Installed the curriculum and verified all five new exercises in fresh TUI workspaces using Ctrl-S and the Bash pane. |
-| In progress | Framework milestones 1–6 are complete. Both curriculum tracks reach Enums and Errors, and Fast includes ownership and control-flow checkpoints. |
-| Next action | Author the shared Collections and Iterators unit. |
+| Last verified | Formatting, Clippy, and ten app tests passed. Cargo verified the archive, and a clean curriculum install exposed 39 Slow lessons and 28 Fast lessons. Verified the new standalone solutions, both Cargo exercises, shared capstone acceptance on each track, and editor file switching and the Bash project root through a PTY. |
+| In progress | Framework and both curriculum tracks are complete. |
+| Next action | No remaining stages in this plan. |
 | Blockers | None known |
 
 At the end of each work session, check off verified tasks and update this table with the last verified commit or working-tree state, checks run, the next concrete action, and any blocker. Leave unfinished tasks unchecked.
@@ -75,6 +75,8 @@ Install the third unit with `rust-learner install-unit curriculum/03-ownership-a
 - [x] Allow track selection at launch. From the repository root, run `cargo run -- curriculum curriculum slow` or `cargo run -- curriculum curriculum fast`.
 - [x] Add a first-program lesson for Slow and a Rust-specific ownership checkpoint for Fast. Give both paths access to Structs and `impl`.
 - [x] Install curricula with `rust-learner install-curriculum PATH`. Validate both paths before installation and use T in the menu to switch tracks while retaining shared lesson work.
-- [ ] Expand Slow with guided practice and Fast with Rust-specific checkpoints tied to the same shared outcomes.
-- [ ] Author the shared units in `requirements.md`, including traits, composition, lifetimes, and the task tracker capstone. Extend the lesson format for Cargo projects before authoring the multi-file units.
-- [ ] Verify that a new learner and an experienced programmer can follow their respective paths to the same capstone acceptance checks.
+- [x] Expand Slow with guided practice and Fast with Rust-specific checkpoints tied to the same shared outcomes.
+- [x] Author the shared units in `requirements.md`, including traits, composition, lifetimes, and the task tracker capstone. Extend the lesson format for Cargo projects before authoring the multi-file units.
+- [x] Verify both tracks from a fresh curriculum install and pass the same capstone acceptance checks on each track.
+
+Cargo project lessons open at the project root in Bash. Save before pressing F7 to cycle the editable files. F4 resets only the active file after confirmation.

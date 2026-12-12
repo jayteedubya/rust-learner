@@ -27,7 +27,7 @@ This application is intended to be an easily extensible learning platform to hel
 3. Provide a reset action that confirms before replacing the working copy with the original starter file. Reset applies to the active lesson's source file.
 
 ## Lesson Format Requirements
-1. Lessons must be provided as a folder containing one markdown file and one rust source file
+1. Each lesson folder contains one Markdown file and either one standalone Rust source file or a `project/` Cargo starter with `src/main.rs`. Use `Cargo.toml.in` for bundled projects so Cargo includes the starter in the package. The learner workspace receives a regular `Cargo.toml`.
 2. Lessons should be fairly atomic past the very basic elements of rust
 3. A folder that contains multiple lessons is called a unit.
 4. All lessons groups (units) go into a specific working directory
@@ -98,7 +98,7 @@ Ask learners to resolve these exercises using moves and references. Introduce cl
 ### Lesson Acceptance Criteria
 
 - Give each lesson one observable outcome. State the task and show how to check the result from the Bash pane.
-- Supply one Markdown file and one standalone Rust starter file per lesson. Use the standard library for the first three units so each lesson can run with the same `rustc` workflow.
+- Use standalone Rust source files for single-file exercises and Cargo starters for the multi-file exercises and capstone. Include the command and expected result for the format each lesson uses.
 - Keep starter code readable and leave a clear place for the learner’s edit. When a lesson intentionally starts with a compiler error, state what the learner should look for in the diagnostic.
 - Verify each lesson from a fresh workspace. Check that the learner can find the task, complete it, and confirm the expected output or resolve the intended compiler error.
 - Keep the curriculum unit separate from the framework’s test fixtures.

@@ -4,3 +4,9 @@
 03-ownership-and-borrowing
 04-structs-and-impl
 05-enums-and-errors
+06-collections-and-iterators
+07-traits-and-composition
+08-lifetimes-and-api-design
+09-cargo-modules-and-tests
+10-closures-and-concurrency
+11-task-tracker-capstone

@@ -176,3 +176,43 @@ fn curriculum_requires_both_tracks_and_rejects_invalid_unit_references() {
         assert!(error.to_string().contains(expected));
     }
 }
+
+#[test]
+fn cargo_lesson_install_preserves_project_files_and_resets_only_the_requested_file() {
+    let source = ScratchDirectory::new();
+    let unit = source.0.join("cargo-unit");
+    let lesson = unit.join("lesson");
+    let project = lesson.join("project");
+    fs::create_dir_all(project.join("src")).unwrap();
+    fs::create_dir_all(project.join("tests")).unwrap();
+    fs::write(lesson.join("lesson.md"), "# Cargo").unwrap();
+    fs::write(
+        project.join("Cargo.toml.in"),
+        "[package]\nname = \"example\"\nversion = \"0.1.0\"\n",
+    )
+    .unwrap();
+    fs::write(project.join("src/main.rs"), "fn main() {}").unwrap();
+    fs::write(project.join("tests/check.rs"), "// starter test").unwrap();
+
+    let units = ScratchDirectory::new();
+    let workspace = ScratchDirectory::new();
+    rust_learner::lessons::install_unit(&unit, &units.0).unwrap();
+    let lessons = discover(&units.0).unwrap();
+    let lesson = &lessons[0];
+    let (project, files) = lesson.workspace_files(&workspace.0).unwrap();
+    assert_eq!(
+        files,
+        [
+            project.join("src/main.rs"),
+            project.join("Cargo.toml"),
+            project.join("tests/check.rs"),
+        ]
+    );
+    fs::write(&files[0], "// learner main").unwrap();
+    fs::write(&files[2], "// learner test").unwrap();
+
+    assert_eq!(lesson.workspace_files(&workspace.0).unwrap().1, files);
+    lesson.reset_project_file(&project, &files[2]).unwrap();
+    assert_eq!(fs::read_to_string(&files[0]).unwrap(), "// learner main");
+    assert_eq!(fs::read_to_string(&files[2]).unwrap(), "// starter test");
+}

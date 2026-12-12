@@ -72,6 +72,9 @@ enum View {
     Lesson {
         markdown: String,
         editor: Editor,
+        files: Vec<PathBuf>,
+        directory: PathBuf,
+        active_file: usize,
         shell: Box<Shell>,
         pane: Pane,
         scroll: u16,
@@ -211,6 +214,9 @@ impl App<'_> {
 
         if let View::Lesson {
             editor,
+            files,
+            directory,
+            active_file,
             shell,
             pane,
             scroll,
@@ -253,7 +259,7 @@ impl App<'_> {
 
             if let Some(destination) = destination {
                 if destination == Pane::Bash && !shell.is_open() {
-                    **shell = start_shell(editor, shell_area)?;
+                    **shell = Shell::start(directory, shell_area)?;
                 }
                 *pane = destination;
                 return Ok(false);
@@ -263,7 +269,7 @@ impl App<'_> {
                 if shell.is_open() {
                     shell.send_key(key);
                 } else if key.code == KeyCode::Enter {
-                    **shell = start_shell(editor, shell_area)?;
+                    **shell = Shell::start(directory, shell_area)?;
                 }
                 return Ok(false);
             }
@@ -284,6 +290,16 @@ impl App<'_> {
                 KeyCode::Esc => self.view = View::Menu,
                 KeyCode::F(2) => editor.save()?,
                 KeyCode::Char('s') if is_control(key, 's') => editor.save()?,
+                KeyCode::F(7) if files.len() > 1 => {
+                    if editor.is_dirty() {
+                        self.error = Some("Save your edits before switching files.".into());
+                    } else {
+                        let next = (*active_file + 1) % files.len();
+                        *editor = Editor::open(files[next].clone())?;
+                        *active_file = next;
+                        *pane = Pane::Editor;
+                    }
+                }
                 KeyCode::F(4) => self.confirmation = Some(Confirmation::Reset),
                 KeyCode::F(5) => self.text_width = self.text_width.saturating_sub(5).max(20),
                 KeyCode::F(6) => self.text_width = (self.text_width + 5).min(80),
@@ -340,11 +356,15 @@ impl App<'_> {
                 if let Some(index) = self.selection.selected() {
                     let lesson = self.lessons[index];
                     let markdown = fs::read_to_string(&lesson.markdown)?;
-                    let editor = Editor::open(lesson.open_workspace(&self.workspace_root)?)?;
-                    let shell = Box::new(start_shell(&editor, shell_area)?);
+                    let (directory, files) = lesson.workspace_files(&self.workspace_root)?;
+                    let editor = Editor::open(files[0].clone())?;
+                    let shell = Box::new(Shell::start(&directory, shell_area)?);
                     self.view = View::Lesson {
                         markdown,
                         editor,
+                        files,
+                        directory,
+                        active_file: 0,
                         shell,
                         pane: Pane::Editor,
                         scroll: 0,
@@ -364,12 +384,23 @@ impl App<'_> {
                 Some(Confirmation::Leave) => self.view = View::Menu,
                 Some(Confirmation::Quit) => return Ok(true),
                 Some(Confirmation::Reset) => {
-                    if let (Some(index), View::Lesson { editor, .. }) =
-                        (self.selection.selected(), &mut self.view)
+                    if let (
+                        Some(index),
+                        View::Lesson {
+                            editor,
+                            files,
+                            directory,
+                            ..
+                        },
+                    ) = (self.selection.selected(), &mut self.view)
                     {
                         let lesson = self.lessons[index];
-                        lesson.reset_workspace(&self.workspace_root)?;
-                        *editor = Editor::open(lesson.open_workspace(&self.workspace_root)?)?;
+                        if files.len() == 1 {
+                            lesson.reset_workspace(&self.workspace_root)?;
+                        } else {
+                            lesson.reset_project_file(directory, editor.path())?;
+                        }
+                        *editor = Editor::open(editor.path().to_path_buf())?;
                     }
                 }
                 None => {}
@@ -446,9 +477,13 @@ impl App<'_> {
             View::Lesson {
                 markdown,
                 editor,
+                files,
+                directory,
+                active_file,
                 shell,
                 pane,
                 scroll,
+                ..
             } => {
                 let (upper, terminal) = lesson_areas(frame.area());
                 let [lesson, code] = Layout::horizontal([
@@ -474,14 +509,19 @@ impl App<'_> {
                     inner
                 };
                 draw_reading(frame, content, markdown, scroll);
+                let path = &files[*active_file];
                 editor.draw(
                     frame,
                     code,
                     *pane == Pane::Editor && self.confirmation.is_none(),
+                    (files.len() > 1).then(|| path.strip_prefix(directory).unwrap_or(path)),
                 );
                 shell.draw(frame, terminal, *pane == Pane::Bash);
                 match *pane {
                     Pane::Read => "Read | Ctrl-Space Cycle · Ctrl-W Panes · j/k Scroll · Esc Menu",
+                    Pane::Editor if files.len() > 1 => {
+                        "Code | F7 Next file · Ctrl-S Save · F4 Reset file · Ctrl-W Panes · Esc Menu · Ctrl-Q Quit"
+                    }
                     Pane::Editor => {
                         "Code | Ctrl-Space Cycle · Ctrl-W Panes · Ctrl-S/F2 Save · F4 Reset · F5/F6 Resize · Esc Menu · Ctrl-Q Quit"
                     }
@@ -637,14 +677,6 @@ fn is_bash_shortcut(key: KeyEvent) -> bool {
     // Crossterm reports the legacy Ctrl-] byte as Ctrl-5.
     key.code == KeyCode::F(3)
         || (key.modifiers == KeyModifiers::CONTROL && matches!(key.code, KeyCode::Char(']' | '5')))
-}
-
-fn start_shell(editor: &Editor, area: Rect) -> io::Result<Shell> {
-    let directory = editor
-        .path()
-        .parent()
-        .ok_or_else(|| io::Error::other("Lesson source has no working directory"))?;
-    Shell::start(directory, area)
 }
 
 fn view_areas(area: Rect) -> [Rect; 2] {
